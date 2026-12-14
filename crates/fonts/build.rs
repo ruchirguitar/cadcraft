@@ -20,7 +20,7 @@ fn main() {
     println!("cargo::rerun-if-changed=web-fonts.txt");
     println!("cargo::rerun-if-changed=build/web_fonts.rs");
     let required = std::env::var_os("CRAFT_FONTS_REQUIRED").is_some();
-    let dir = std::env::var_os("CRAFT_FONTS_DIR").filter(|d| !d.is_empty()).map(PathBuf::from);
+    let dir = std::env::var_os("CRAFT_FONTS_DIR").filter(|d| !d.is_empty()).map(|d| from_workspace(PathBuf::from(d)));
     let mut src = String::from("pub static CRAFT_FONTS: &[CraftFont] = &[\n");
     if let Some(dir) = &dir {
         match craft_fonts(dir) {
@@ -44,6 +44,16 @@ fn main() {
     {
         println!("cargo::error={e}");
     }
+}
+
+/// A relative `CRAFT_FONTS_DIR` is resolved from the workspace root (matching `xtask web-fonts`),
+/// not from this crate's directory where build scripts run.
+fn from_workspace(dir: PathBuf) -> PathBuf {
+    if dir.is_absolute() {
+        return dir;
+    }
+    let crate_dir = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_default());
+    crate_dir.join("../..").join(dir)
 }
 
 /// Write `craft_fonts_served.rs` for wasm32 builds: the `demand` faces listed in `web-fonts.txt`

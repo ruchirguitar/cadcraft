@@ -336,6 +336,7 @@ pub fn install_fonts(ctx: &egui::Context, language: &str) {
 }
 
 /// The fonts [`install_fonts`] installs for `language`.
+#[cfg(any(not(target_arch = "wasm32"), test))]
 fn language_fonts(language: &str) -> egui::FontDefinitions {
     #[cfg(test)]
     LANGUAGE_FONT_READS.with(|n| n.set(n.get() + 1));
@@ -616,12 +617,21 @@ pub fn set_font_fetcher(fetcher: std::sync::Arc<dyn craft_ui::fonts::FontFetcher
 static WEB_FONT_FETCHER: std::sync::OnceLock<std::sync::Arc<dyn craft_ui::fonts::FontFetcher>> = std::sync::OnceLock::new();
 
 #[cfg(any(target_arch = "wasm32", test))]
+fn craft_embedded_faces() -> &'static [craft_ui::fonts::EmbeddedFace] {
+    static FACES: std::sync::OnceLock<Vec<craft_ui::fonts::EmbeddedFace>> = std::sync::OnceLock::new();
+    FACES.get_or_init(|| {
+        cadcraft_fonts::CRAFT_FONTS.iter().map(|f| craft_ui::fonts::EmbeddedFace::new(f.family, f.style, f.scripts, f.bytes)).collect()
+    })
+}
+
+#[cfg(any(target_arch = "wasm32", test))]
 fn web_ui_fonts<'a>(
     language: &str,
     served: &'a [craft_fonts_build::ServedFace],
     fetcher: Option<std::sync::Arc<dyn craft_ui::fonts::FontFetcher>>,
 ) -> craft_ui::fonts::UiFonts<'a> {
     let fonts = craft_ui::fonts::UiFonts::new(&craft_ui::fonts::I18nScripts)
+        .craft_faces(craft_embedded_faces())
         .on_demand(std::sync::Arc::new(craft_ui::fonts::NoCandidates))
         .served_faces(served)
         .family(craft_ui::fonts::Family::monospace())
@@ -656,20 +666,11 @@ pub fn install_fonts_for(ctx: &egui::Context, language: &str, names: Scripts) {
     #[cfg(target_arch = "wasm32")]
     {
         let _ = names;
-        let defs = cached_language_fonts(language);
-        let mut ui = web_ui_fonts(language, cadcraft_fonts::SERVED_FONTS, WEB_FONT_FETCHER.get().cloned());
-        // Preserve embedded craft-fonts faces (Japanese, Arabic, Georgian, Tamil, Thai) and
-        // any language-specific faces loaded by `cached_language_fonts`.
         let prop = craft_ui::fonts::FontRef::proportional();
-        let mono = craft_ui::fonts::FontRef::monospace();
-        for (name, data) in &defs.font_data {
-            if name.starts_with("craft-") || name == "korean-ui" {
-                ui = ui.app_face(name, (**data).clone(), &[prop.clone(), mono.clone()]);
-            }
-        }
-        // Keep Hack as a fallback in Proportional for shortcut symbols (⇧).
-        ui = ui.egui_face("Hack", &[prop]);
-        ui.install(ctx);
+        web_ui_fonts(language, cadcraft_fonts::SERVED_FONTS, WEB_FONT_FETCHER.get().cloned())
+            // Keep Hack as a fallback in Proportional for shortcut symbols (⇧) while Hack stays first in Monospace.
+            .egui_face("Hack", &[prop])
+            .install(ctx);
     }
 }
 
@@ -678,6 +679,7 @@ pub fn install_fonts_for(ctx: &egui::Context, language: &str, names: Scripts) {
 /// and CJK font files on the UI thread again. Only the last language is kept, so trying several
 /// interface languages doesn't keep a copy of the large font files for each. Fonts are installed
 /// on the UI thread, so the entry is that thread's.
+#[cfg(any(not(target_arch = "wasm32"), test))]
 fn cached_language_fonts(language: &str) -> egui::FontDefinitions {
     thread_local! {
         static READ: std::cell::RefCell<Option<(String, egui::FontDefinitions)>> = const { std::cell::RefCell::new(None) };
@@ -872,6 +874,7 @@ pub fn shows_vietnamese(language: &str) -> bool {
 /// The Georgian and Hebrew faces follow in every language (egui's bundled faces carry no
 /// Georgian or Hebrew glyphs, and the picker names them ქართული and עברית); العربية adds its Arabic
 /// face after those, and தமிழ் its Tamil face.
+#[cfg(any(not(target_arch = "wasm32"), test))]
 fn embedded_ui_faces<'a>(faces: &[&'a cadcraft_fonts::CraftFont], language: &str) -> Vec<&'a cadcraft_fonts::CraftFont> {
     let cjk = |f: &&cadcraft_fonts::CraftFont| f.style == "Regular" && f.scripts.iter().any(|s| matches!(*s, "Jpan" | "Hans" | "Hant"));
     let mut out: Vec<_> = faces.iter().copied().filter(cjk).collect();
