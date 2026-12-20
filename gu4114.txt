@@ -1,0 +1,21 @@
+CADCraft e4a0249b / craft-fonts 435d4e17 / Chrome 159.0.8154.110 standalone layer ગુજરાતી_સ્તર
+cold requests []
+[
+  [
+    'fonts/ui/noto-sans-gujarati/NotoSansGujarati.ttf',
+    'sha256-mQHYVS8d1dLFDb1Mqm9uF0506CZPBllKslmubnsaxCg='
+  ]
+]
+HTTP 200, font bytes 672904 OFL bytes 4477 SRI matches sha256-mQHYVS8d1dLFDb1Mqm9uF0506CZPBllKslmubnsaxCg=
+[ '/fonts/ui/noto-sans-gujarati/NotoSansGujarati.ttf' ]
+CADCraft e4a0249b / craft-fonts 435d4e17 / Chrome 159.0.8154.110 embedded layer ગુજરાતી_સ્તર
+cold requests []
+cadcraft:ready received
+[
+  [
+    'fonts/ui/noto-sans-gujarati/NotoSansGujarati.ttf',
+    'sha256-mQHYVS8d1dLFDb1Mqm9uF0506CZPBllKslmubnsaxCg='
+  ]
+]
+HTTP 200, font bytes 672904 OFL bytes 4477 SRI matches sha256-mQHYVS8d1dLFDb1Mqm9uF0506CZPBllKslmubnsaxCg=
+[ '/fonts/ui/noto-sans-gujarati/NotoSansGujarati.ttf' ]
